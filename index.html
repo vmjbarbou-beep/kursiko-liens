@@ -357,9 +357,22 @@ main>*{order:3}
   var salon=/^salon-[a-z0-9-]{1,30}$/.test(from);
   if(!salon&&RESEAUX.indexOf(from)<0){ from=""; }
 
-  /* Langue : choix mémorisé, sinon la première langue du téléphone connue, sinon français. */
+  /* Comptes par pays : liens /en/tiktok, /de/insta… -> ?from=tiktok&pays=en.
+     Pseudo à remplir quand le compte existe ; vide = on garde le compte français. */
+  var COMPTES={
+    fr:{tiktok:"",instagram:""},
+    en:{tiktok:"",instagram:"kursiko.eu"},
+    de:{tiktok:"",instagram:""},
+    es:{tiktok:"",instagram:""}
+  };
+  var pays="";
+  try{ pays=(new URLSearchParams(location.search).get("pays")||"").toLowerCase(); }catch(e){}
+  if(!COMPTES[pays]){ pays=""; }
+
+  /* Langue : celle du compte d'où l'on vient, sinon le choix mémorisé, sinon la première langue du téléphone connue, sinon français. */
   var lang="";
   try{ lang=localStorage.getItem("kursiko-lang")||""; }catch(e){}
+  if(pays){ lang=pays; }
   if(!T[lang]){
     lang="fr";
     var prefs=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||"fr"];
@@ -373,6 +386,16 @@ main>*{order:3}
     document.querySelectorAll("[data-ecran]").forEach(function(img){ img.src="img/app/"+l+"-"+img.getAttribute("data-ecran")+".webp"; });
   }
 
+  /* Comptes du pays : on remplace pseudo et lien quand ils sont connus. */
+  if(pays){
+    ["tiktok","instagram"].forEach(function(net){
+      var pseudo=COMPTES[pays][net]; if(!pseudo){ return; }
+      var li=document.querySelector('#reseaux [data-net="'+net+'"]'); if(!li){ return; }
+      li.querySelector(".rond").href=net==="tiktok"?"https://www.tiktok.com/@"+pseudo:"https://www.instagram.com/"+pseudo+"/";
+      li.querySelector("small").textContent="@"+pseudo;
+    });
+  }
+
   /* Le réseau d'où vient le visiteur passe en dernier, marqué « Tu y es ». */
   if(from){
     var cur=document.querySelector('#reseaux [data-net="'+from+'"]');
@@ -380,7 +403,7 @@ main>*{order:3}
   }
 
   /* Suivi : chaque lien vers le site porte la source ; le lien App Store porte la campagne. */
-  var src=from||"bio";
+  var src=(from||"bio")+(pays&&pays!=="fr"&&from?"_"+pays:"");
   var utmSource=salon?"salon":src, utmMedium=salon?"qr":"social", utmCampagne=salon?from:"liens", ct=salon?from:"liens-"+src;
   document.querySelectorAll("a[data-track]").forEach(function(a){
     try{ var u=new URL(a.getAttribute("href")); u.searchParams.set("utm_source",utmSource); u.searchParams.set("utm_medium",utmMedium); u.searchParams.set("utm_campaign",utmCampagne); a.setAttribute("href",u.toString()); }catch(e){}
